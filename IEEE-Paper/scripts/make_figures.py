@@ -102,7 +102,8 @@ def fig_confusion() -> None:
 def fig_rag_ablation() -> None:
     d = DATA["rag_ablation"]
     fig, ax = plt.subplots(figsize=(COL_W, 2.2))
-    labels = [c.replace(" (", "\n(").replace(" + ", "\n+ ") for c in d["configs"]]
+    labels = [c.replace(" (", "\n(").replace(" + ", "\n+ ").replace(" only", "\nonly").replace("Full ", "Full\n")
+              for c in d["configs"]]
     grouped_bars(ax, labels, {"Recall@3": d["Recall@3"], "nDCG@3": d["nDCG@3"]}, ylim=(0.3, 1.0))
     ax.set_ylabel("Retrieval score")
     ax.tick_params(axis="x", labelsize=6)

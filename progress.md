@@ -220,3 +220,21 @@ eq`) so none of the four
   `Team_35_report_patched` (original report data). Change logs: `Report_Change_Log.md`, `Report_Change_Log_patched.md`.
 - Checks: 0 split content tables, 0 first-person words outside the Acknowledgement, every figure/table mentioned
   before it appears, no citations in Chapter 8. No app code changed; test suites not re-run.
+
+## 2026-11-30 — Short paper revised from the guide's review; speech evaluation
+- `IEEE-Paper/short_content.tex` rewritten from the guide's 50 red-ink marks and 25 further findings (all listed in
+  `IEEE-Paper/REVISION_PLAN.md`): passive voice (no first person left), short sentences (mean ~16 words), "Prof."
+  removed, citations only in Introduction/Related Work with first-appearance numbering (no `\nocite`), later sections
+  name the compared paper in words, "Figure"/"Table"/"Equation" named before each float, Haversine shown as
+  Equation (4), Phoma/infection-risk/speech limitations removed, acknowledgment thanks CCRI and two testers
+  (placeholders still to be filled).
+- References: the Phase 3 report's 7 + 8 verified extras = 15 (Talhinhas, Avelino, Mohanty, He, Esgario, Jepkoech,
+  Lewis, Cormack); Xavier dropped. `make_refs.py` now appends DOIs (also adds them to the full paper's list).
+- Answer scoring described honestly in passive voice (scored by the same language model, model not named);
+  `compare/03_rag/team_review_sheet.csv` (162 answers) created so the team can review the automatic scores.
+- New speech benchmark `compare/06_speech/speech_bench.py` (results in `compare/results/RESULTS_speech.md`): WER 8.6%
+  English / 9.9% Kannada on clean synthetic speech, 11.0% / 12.4% at 10 dB; Recall@3 typed vs spoken 0.852 -> 0.824
+  (EN), 0.619 -> 0.595 (KN). Paper gets Table V, Section VI-D, abstract/conclusion sentences.
+- `backend/.env` created (git-ignored) with HF_TOKEN for the gated IndicConformer model.
+- Builds: `short.pdf` 7 pages, `short_onecol.pdf` 8 pages, no overfull lines. No app code changed; app test suites
+  not re-run.

@@ -1,0 +1,75 @@
+{
+  "voices": {
+    "en": [
+      "en-IN-NeerjaNeural",
+      "en-IN-PrabhatNeural"
+    ],
+    "kn": [
+      "kn-IN-SapnaNeural",
+      "kn-IN-GaganNeural"
+    ]
+  },
+  "snr_db": 10.0,
+  "summary": {
+    "en/clean": {
+      "n_clips": 108,
+      "n_questions": 54,
+      "wer": 0.08585055643879173,
+      "cer": 0.03624025411492925,
+      "median_ms": 261.05,
+      "recall3_typed": 0.8518518518518519,
+      "recall3_spoken": 0.8240740740740741,
+      "provider": [
+        "local-whisper-indian-english"
+      ]
+    },
+    "en/noise10dB": {
+      "n_clips": 108,
+      "n_questions": 54,
+      "wer": 0.11049284578696343,
+      "cer": 0.053421888535951485,
+      "median_ms": 266.20000000000005,
+      "recall3_typed": 0.8518518518518519,
+      "recall3_spoken": 0.7962962962962963,
+      "provider": [
+        "local-whisper-indian-english"
+      ]
+    },
+    "kn/clean": {
+      "n_clips": 42,
+      "n_questions": 21,
+      "wer": 0.09944751381215469,
+      "cer": 0.02388663967611336,
+      "median_ms": 383.95,
+      "recall3_typed": 0.6190476190476191,
+      "recall3_spoken": 0.5952380952380952,
+      "provider": [
+        "indic-conformer-local"
+      ]
+    },
+    "kn/noise10dB": {
+      "n_clips": 42,
+      "n_questions": 21,
+      "wer": 0.12430939226519337,
+      "cer": 0.03279352226720648,
+      "median_ms": 507.85,
+      "recall3_typed": 0.6190476190476191,
+      "recall3_spoken": 0.5476190476190477,
+      "provider": [
+        "indic-conformer-local"
+      ]
+    }
+  },
+  "meta": {
+    "timestamp": "2026-11-29T23:25:12",
+    "git_commit": "45e7e69",
+    "python": "3.11.0",
+    "torch": "2.11.0+cu128",
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 3070 Ti Laptop GPU",
+    "cpu": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "seed": 42,
+    "smoke": false,
+    "splits_sha256": "6e33fa0b882230b1907c2e8f1306c53112e16bf243987d2d81f24268f3a534eb"
+  }
+}

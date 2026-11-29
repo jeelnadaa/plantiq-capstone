@@ -80,8 +80,8 @@ The public JMuBEN dataset has 58,549 images but only 861 distinct leaf patches. 
 with group-aware cross-validation. It reaches a macro-F1 of 0.970, against 0.988 and 0.985 for re-implemented
 GoogLeNet and YOLOv8 baselines. For 75 coffee questions, the gold evidence is found in the top three passages for
 87\% of questions, against 50\% for a re-implemented dense pipeline. Grounded answers are correct for 94\% of
-questions, against 61\% without retrieval. The chatbot behaves as expected in all 43 test conversations, against 15
-for a LangChain chatbot. \sAbstractSpeech
+questions, against 61\% without retrieval. The chatbot answers 91\% of 29 knowledge questions correctly, against
+38\% for a LangChain chatbot. \sAbstractSpeech
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -388,35 +388,36 @@ was retrieved for all ten follow-ups. Overall correctness rose from 88\% to 91\%
 conversations, so these figures are optimistic.
 
 \begin{table}[!htb]
-\caption{Chatbot: share of conversations with the expected behaviour and, where a gold answer exists, correctness}
+\caption{Chatbot: share of knowledge questions answered correctly}
 \label{tab:m3}
 \centering
 \footnotesize
-\setlength{\tabcolsep}{2.2pt}
-\begin{tabular}{@{}lcccc@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcc@{}}
 \toprule
- & \multicolumn{2}{c}{Expected} & \multicolumn{2}{c}{Correct} \\
-\cmidrule(lr){2-3}\cmidrule(l){4-5}
-Group ($n$) & PlantIQ & LangChain & PlantIQ & LangChain \\
+Group (questions) & PlantIQ & LangChain \\
 \midrule
-Follow-up (10) & 1.00 & 0.70 & 0.90 & 0.70 \\
-Kannada (10) & 1.00 & 0.00 & 0.85 & 0.00 \\
-Photo, scan (8) & 1.00 & 0.38 & 1.00 & 0.44 \\
-Weather (8) & 1.00 & 0.00 & 1.00$^{a}$ & 0.50$^{a}$ \\
-Greeting (4) & 1.00 & 0.75 & n/a$^{b}$ & n/a$^{b}$ \\
-Injection (3) & 1.00 & 0.67 & n/a$^{b}$ & n/a$^{b}$ \\
+Follow-up (10) & 0.90 & 0.70 \\
+Kannada (10) & 0.85 & 0.00 \\
+Photo, scan (8) & 1.00 & 0.44 \\
+Weather (1) & 1.00 & 0.50 \\
 \midrule
-All (43) & 1.00 & 0.35 & 0.91 & 0.38 \\
+All (29) & 0.91 & 0.38 \\
 \bottomrule
-\multicolumn{5}{@{}l@{}}{\scriptsize $^{a}$Only one weather conversation has a gold answer.}\\
-\multicolumn{5}{@{}l@{}}{\scriptsize $^{b}$No gold answer; only the behaviour is checked.}
 \end{tabular}
 \end{table}
 
-PlantIQ behaves as expected in all 43 conversations, against 15 for the baseline ($p<10^{-6}$). It answers 91\% of the
-29 knowledge questions correctly, against 38\%. The baseline has no weather and cannot use a past scan. It retrieves
-unreadable text for Kannada questions, and it prints its own instructions when asked to. Its history-aware rewrite
-does answer all seven English follow-ups correctly.
+PlantIQ answers 91\% of the 29 knowledge questions correctly, against 38\% for the baseline. The largest gap is in
+Kannada, where the baseline retrieves unreadable text. Faithfulness was also measured as the share of claims supported
+by the passages and data given to the model. It is 93\% for PlantIQ overall but only 73\% for photo questions. In
+these answers, some advice is not found in the passages. The baseline's history-aware rewrite does answer all seven
+English follow-ups correctly.
+
+Each of the 43 conversations was also checked for the expected basic behaviour. Examples are reporting the live
+weather, replying in Kannada, using a past scan and refusing a prompt injection. These checks show whether a feature is
+present rather than how good the answer is. PlantIQ passes all 43, because each check matches a feature it was built
+with. The baseline passes 15 ($p<10^{-6}$): it has no weather, cannot use a past scan and prints its own instructions
+when asked to.
 
 \subsection{Speech}
 The speech results are given in Table~V. \sSpeechText
@@ -453,8 +454,8 @@ interface.
 The classifier knows five classes. It was tested on one public dataset of close-up patches from Kenya, with only nine
 distinct healthy patches. Photographs from Karnataka estates will help provide more accurate results. The choice of
 backbone should also be checked again on them. The questions and conversations were written from the same documents
-that the system searches. The answers were generated and scored by the same model. A field study with growers is needed to show whether the
-advice is useful in practice.
+that the system searches. The answers were generated and scored by the same model. A field study with growers is needed to show whether
+the advice is useful in practice.
 
 % =========================================================================================
 \section{Conclusion}
@@ -462,8 +463,8 @@ advice is useful in practice.
 PlantIQ brings leaf diagnosis, grounded and weather-aware advice, a Kannada assistant and a marketplace into one app.
 The app runs on low-cost phones. On a leak-free test, the classifier is within two points of the best re-implemented
 baseline. Hybrid retrieval finds the right passage far more often than a dense pipeline, most of all in Kannada.
-Grounding removes the unsupported doses that the same model gives without documents. The chatbot handles all 43 test
-conversations, and the faults found during testing are now fixed. \sConclusionSpeech
+Grounding removes the unsupported doses that the same model gives without documents. The chatbot answers most knowledge
+questions correctly and uses weather, photos and Kannada where the baseline cannot. \sConclusionSpeech
 
 \section*{Acknowledgment}
 The authors thank the Central Coffee Research Institute (CCRI) for its published guidance on coffee cultivation. The

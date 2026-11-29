@@ -1,11 +1,15 @@
-"""Redraws the five report figures as crisp 300-dpi PNGs (run from report/v3_build/)."""
+"""Redraws the five report figures as 1200-dpi PNGs + lossless vector SVGs (run from report/v3_build/)."""
+import os
+import numpy as np
+from PIL import Image
+from scipy.ndimage import gaussian_filter
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 
-plt.rcParams.update({"font.family": "Times New Roman", "font.size": 11})
-DPI = 300
+plt.rcParams.update({"font.family": "Times New Roman", "font.size": 11, "svg.fonttype": "path"})
+DPI = 1200
 INK = "#1f2a36"
 HEAD = "#2f5d8a"
 BODY = "#eef3f9"
@@ -38,8 +42,46 @@ def canvas(w, h):
 
 
 def save(fig, name):
+    svg = os.path.splitext(name)[0] + ".svg"
     fig.savefig(name, dpi=DPI, bbox_inches="tight", pad_inches=0.06, facecolor="white")
+    fig.savefig(svg, format="svg", bbox_inches="tight", pad_inches=0.06, facecolor="white")
     plt.close(fig)
+
+
+def make_pes_logo(src="../../Phase-3-Review3/deck-source/assets/pes_logo.png"):
+    """Generates clean pure-white high-res PNG and smooth contour SVG of the PES University logo."""
+    im = Image.open(src).convert("RGB")
+    arr = np.array(im, dtype=np.float32)
+    r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+    navy = np.median(arr[(b > r + 20) & (r < 80)], axis=0).astype(int)
+    orange = np.median(arr[(r > 200) & (g > 90) & (g < 160) & (b < 60)], axis=0).astype(int)
+
+    w, h = im.size
+    for scale, sigma, out_svg in [(6, None, False), (8, 2.2, True)]:
+        hi = np.array(im.resize((w * scale, h * scale), Image.Resampling.LANCZOS), dtype=np.float32)
+        hr, hg, hb = hi[:, :, 0], hi[:, :, 1], hi[:, :, 2]
+        dw = np.sqrt((254 - hr) ** 2 + (254 - hg) ** 2 + (254 - hb) ** 2)
+        dn = np.sqrt((navy[0] - hr) ** 2 + (navy[1] - hg) ** 2 + (navy[2] - hb) ** 2)
+        do = np.sqrt((orange[0] - hr) ** 2 + (orange[1] - hg) ** 2 + (orange[2] - hb) ** 2)
+        if not out_svg:
+            an = np.clip((0.52 - dn / (dn + dw + 1e-5)) * 6.0 + 0.5, 0, 1) * (dn < do)
+            ao = np.clip((0.52 - do / (do + dw + 1e-5)) * 6.0 + 0.5, 0, 1) * (do <= dn)
+            out = np.full_like(hi, 255.0)
+            for c in range(3):
+                out[:, :, c] = 255.0 * (1 - an - ao) + navy[c] * an + orange[c] * ao
+            Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save("pes_logo.png", dpi=(600, 600))
+        else:
+            fn = gaussian_filter(np.clip(1.0 - dn / (dn + np.minimum(dw, do) + 1e-6) * 2.0, 0, 1), sigma=sigma)
+            fo = gaussian_filter(np.clip(1.0 - do / (do + np.minimum(dw, dn) + 1e-6) * 2.0, 0, 1), sigma=sigma)
+            fig, ax = plt.subplots(figsize=(w / 100.0, h / 100.0), dpi=100)
+            fig.subplots_adjust(0, 0, 1, 1)
+            ax.set_xlim(0, w * scale)
+            ax.set_ylim(h * scale, 0)
+            ax.axis("off")
+            ax.contourf(fo, levels=[0.5, 2.0], colors=["#{:02x}{:02x}{:02x}".format(*orange)])
+            ax.contourf(fn, levels=[0.5, 2.0], colors=["#{:02x}{:02x}{:02x}".format(*navy)])
+            fig.savefig("pes_logo.svg", format="svg", transparent=True)
+            plt.close(fig)
 
 
 # ---------------------------------------------------------------- Figure 5.1
@@ -216,6 +258,7 @@ def fig_latency():
 
 
 if __name__ == "__main__":
+    make_pes_logo()
     fig_architecture()
     fig_rag()
     fig_speech()

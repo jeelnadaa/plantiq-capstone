@@ -3,6 +3,7 @@
 Formatting follows the rules in report/Report_Review_Findings.md (taken from report/Perfect.pdf).
 Page numbers in the TOC / lists are PAGEREF fields; update_and_export.ps1 refreshes them in Word.
 """
+import os
 import re
 import copy
 from docx import Document
@@ -10,19 +11,28 @@ from docx.shared import Pt, Inches, Cm, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT, WD_BREAK, WD_LINE_SPACING
 from docx.enum.table import WD_TABLE_ALIGNMENT, WD_CELL_VERTICAL_ALIGNMENT
 from docx.enum.section import WD_SECTION
-from docx.oxml.ns import qn
-from docx.oxml import OxmlElement
+from docx.oxml.ns import qn, nsdecls
+from docx.oxml import OxmlElement, parse_xml
+from docx.opc.part import Part
+from docx.opc.packuri import PackURI
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from lxml import etree
 import latex2mathml.converter as l2m
 
 import sys
 VARIANT = sys.argv[1] if len(sys.argv) > 1 else "v3"
 ALL_HEADERS = "--all-headers" in sys.argv[2:]
+AIML = "--aiml" in sys.argv[2:]
+_sfx = " (AIML)" if AIML else ""
 OUT = (sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv
-       else ("../Team_35_report_v3.docx" if VARIANT == "v3" else "../Team_35_report_patched.docx"))
+       else (f"../Team_35_report_v3{_sfx}.docx" if VARIANT == "v3" else f"../Team_35_report_patched{_sfx}.docx"))
+DEPT_AMP = "Computer Science & Engineering (AI&ML)" if AIML else "Computer Science & Engineering"
+DEPT_FULL = "Computer Science and Engineering (AI&ML)" if AIML else "Computer Science and Engineering"
+CHAIRPERSON = "Dr. Arti Arya" if AIML else "Dr. Sandesh B J"
+FOOTER_DEPT = "Dept. of CSE(AI&ML)" if AIML else "Dept. of CSE"
 CONTENT = (["content_1.txt", "content_2.txt", "content_3.txt"] if VARIANT == "v3"
            else ["content_old_1.txt", "content_old_2.txt", "content_old_3.txt"])
-LOGO = "../../Phase-3-Review3/deck-source/assets/pes_logo.png"
+LOGO = "pes_logo.png"
 TNR = "Times New Roman"
 ARIAL = "Arial"
 TITLE = ("PlantIQ: A Unified AI Platform for Smart Cultivation, Direct Market Visibility, "
@@ -34,7 +44,9 @@ LM = RM = TM = BM = Cm(2.0)
 TEXT_W = PAGE_W - LM - RM
 
 doc = Document()
+doc.settings.element.append(OxmlElement("w:doNotAutoCompressPictures"))
 _bm = [0]
+_vec = [0]
 toc, lof, lot, loa = [], [], [], []
 
 
@@ -358,19 +370,43 @@ def algorithm(cap, lines):
     para("", after=4, line=1.0)
 
 
+def add_picture_hq(run, path, width, part=None):
+    """Inserts PNG with paired lossless SVG vector blip when a matching .svg file exists."""
+    inline = run.add_picture(path, width=width)
+    svg_path = os.path.splitext(path)[0] + ".svg"
+    if os.path.exists(svg_path):
+        _vec[0] += 1
+        target = part or doc.part
+        with open(svg_path, "rb") as f:
+            svg_part = Part(PackURI(f"/word/media/image_vec{_vec[0]}.svg"), "image/svg+xml", f.read(), doc.part.package)
+        r_id = target.relate_to(svg_part, RT.IMAGE)
+        blip = inline._inline.graphic.graphicData.pic.blipFill.blip
+        blip.append(parse_xml(
+            f'<a:extLst {nsdecls("a")}>'
+            f'  <a:ext uri="{{96DAC541-7B7A-43D3-8B79-37D633B846F1}}">'
+            f'    <asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main"'
+            f'      xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="{r_id}"/>'
+            f'  </a:ext>'
+            f'</a:extLst>'
+        ))
+    return inline
+
+
 def figure(path, cap, width_in):
     p = doc.add_paragraph()
     pfmt(p, align=WD_ALIGN_PARAGRAPH.CENTER, before=6, after=2, line=1.0, keep=True)
-    p.add_run().add_picture(path, width=Inches(width_in))
+    add_picture_hq(p.add_run(), path, Inches(width_in))
     caption(cap, "fig", keep=False)
 
 
 _body_started = [False]
 _in_ref_sec = [False]
+_in_app_b = [False]
 
 
 def chapter(label, title, number=None):
     pb = True
+    _in_app_b[0] = (label == "APPENDIX B")
     if not _body_started[0]:
         _body_started[0] = True
         pb = False
@@ -383,9 +419,9 @@ def chapter(label, title, number=None):
         if label is None and title.upper() == "REFERENCES":
             _in_ref_sec[0] = True
     if label:
-        para(label, size=18, bold=True, before=0, after=6, line=1.15, keep=True, page_break=pb, refs=False)
-        t = para(title, size=18, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, before=0, after=18, line=1.15,
-                 keep=True, refs=False)
+        para(label, size=18, bold=True, before=0, after=4 if _in_app_b[0] else 6, line=1.15, keep=True, page_break=pb, refs=False)
+        t = para(title, size=18, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, before=0,
+                 after=10 if _in_app_b[0] else 18, line=1.15, keep=True, refs=False)
     else:
         t = para(title, size=18, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, before=0, after=18, line=1.15,
                  keep=True, page_break=pb, refs=False)
@@ -396,7 +432,9 @@ def chapter(label, title, number=None):
 
 def heading(level, text):
     size = 16 if level == 2 else 14
-    p = para(text, size=size, bold=True, before=18 if level == 2 else 12, after=8 if level == 2 else 6,
+    before = (10 if _in_app_b[0] else 18) if level == 2 else 12
+    after = (4 if _in_app_b[0] else 8) if level == 2 else 6
+    p = para(text, size=size, bold=True, before=before, after=after,
              line=1.15, keep=True, refs=False)
     name = f"_toc_{len(toc)}"
     bookmark(p, name)
@@ -485,7 +523,7 @@ def render(path):
             add_rich(p, ln[3:], refs=False)
         else:
             num = 0 if not ln.startswith("**Step") else num
-            para(ln, align=WD_ALIGN_PARAGRAPH.JUSTIFY)
+            para(ln, align=WD_ALIGN_PARAGRAPH.JUSTIFY, after=5 if _in_app_b[0] else 8)
         i += 1
 
 
@@ -541,14 +579,14 @@ def names_table(font=ARIAL, size=12):
 
 def cover():
     p = centre("", 12, before=26)  # balances the page vertically
-    p.add_run().add_picture(LOGO, width=Inches(1.6))
+    add_picture_hq(p.add_run(), LOGO, Inches(1.6))
     centre("Dissertation on", 16, bold=True, italic=True, before=10, after=10)
     centre(f"\u201c{TITLE}\u201d", 16, bold=True, after=14, color="006FBF")
     centre("Submitted in partial fulfilment of the requirements for the award of degree of", 12.5,
            italic=True, after=10)
     centre("Bachelor of Technology", 16, bold=True)
     centre("in", 16, bold=True)
-    centre("Computer Science & Engineering", 16, bold=True, after=14)
+    centre(DEPT_AMP, 16, bold=True, after=14)
     centre("UE23CS441A \u2013 Capstone Project Phase - 3", 16, bold=True, after=16)
     centre("Submitted by:", 12, bold=True, italic=True, after=6)
     names_table()
@@ -557,7 +595,7 @@ def cover():
     centre("Assistant Professor", 14, font=TNR)
     centre("PES University", 14, font=TNR, after=14)
     centre("Aug - Nov 2026", 12, bold=True, after=14, color="BF4F4C")
-    centre("DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING", 12, bold=True)
+    centre(f"DEPARTMENT OF {DEPT_FULL.upper()}", 12, bold=True)
     centre("FACULTY OF ENGINEERING", 12)
     centre("PES UNIVERSITY", 12, bold=True)
     centre("(Established under Karnataka Act No. 16 of 2013)", 10)
@@ -567,7 +605,7 @@ def cover():
 def certificate():
     p = centre("", 12, before=18)
     p.paragraph_format.page_break_before = True
-    p.add_run().add_picture(LOGO, width=Inches(1.3))
+    add_picture_hq(p.add_run(), LOGO, Inches(1.3))
     centre("PES UNIVERSITY", 16, bold=True, before=2)
     centre("(Established under Karnataka Act No. 16 of 2013)", 8)
     centre("Electronic City, Hosur Road, Bengaluru \u2013 560 100, Karnataka, India", 10, after=8)
@@ -578,7 +616,7 @@ def certificate():
     centre("is a bonafide work carried out by", 11, italic=True, after=8)
     names_table()
     p = para("In partial fulfilment for the completion of seventh semester Capstone Project Phase - 3 (UE23CS441A) "
-             "in the Program of Study - Bachelor of Technology in Computer Science and Engineering under rules and "
+             f"in the Program of Study - Bachelor of Technology in {DEPT_FULL} under rules and "
              "regulations of PES University, Bengaluru during the period Aug 2026 \u2013 Nov. 2026. It is certified "
              "that all corrections / suggestions indicated for internal assessment have been incorporated in the "
              "report. The dissertation has been approved as it satisfies the 7", size=10, font=ARIAL,
@@ -587,7 +625,7 @@ def certificate():
     sup.font.superscript = True
     set_font(p.add_run(" semester academic requirements in respect of project work."), 10, font=ARIAL)
     rows = [["Signature", "Signature", "Signature"],
-            [("Prof. Deepti C.", {"bold": True}), ("Dr. Sandesh B J", {"bold": True}), ("Dr. Sridhar K S", {"bold": True})],
+            [("Prof. Deepti C.", {"bold": True}), (CHAIRPERSON, {"bold": True}), ("Dr. Sridhar K S", {"bold": True})],
             ["Assistant Professor", "Chairperson", "Registrar"]]
     t = make_table(rows, [1, 1, 1], header=False, borders=False, size=10, font=ARIAL, line=1.15)
     for r in t.rows:
@@ -616,7 +654,7 @@ def declaration():
     add_rich(p, "We hereby declare that the Capstone Project Phase - 3 entitled **\u201c" + TITLE + "\u201d** has been "
              "carried out by us under the guidance of Prof. Deepti C., Assistant Professor, and submitted in partial "
              "fulfilment of the course requirements for the award of degree of **Bachelor of Technology** in "
-             "**Computer Science and Engineering** of **PES University, Bengaluru** during the academic semester "
+             f"**{DEPT_FULL}** of **PES University, Bengaluru** during the academic semester "
              "Aug \u2013 Nov. 2026. The matter embodied in this report has not been submitted to any other university "
              "or institution for the award of any degree.", size=14, refs=False)
     rows = [[(s, {"bold": True}), (n, {"bold": True}), ("______________", {"bold": True})] for n, s in
@@ -631,7 +669,7 @@ ACK = [
     "to treat the work as an engineering exercise and not only as a demonstration.",
     "I am grateful to the Capstone Project Coordinator, Dr. Vandana M. Ladwani, Associate Professor, Department of "
     "Computer Science and Engineering, PES University, for organising, managing and helping with the entire process.",
-    "I take this opportunity to thank Dr. Sandesh B J, Chairperson, Department of Computer Science and Engineering, PES "
+    f"I take this opportunity to thank {CHAIRPERSON}, Chairperson, Department of {DEPT_FULL}, PES "
     "University, for all the knowledge and support I have received from the department. I would like to thank Dr. "
     "Sridhar K S, Registrar, PES University, for his help.",
     "I am deeply grateful to Late Dr. M. R. Doreswamy, Founder, PES University, whose vision and dedication continue to "
@@ -824,7 +862,7 @@ def build_header(h):
     set_font(p.add_run(TITLE), 10)
     p = c1.paragraphs[0]
     pfmt(p, align=WD_ALIGN_PARAGRAPH.RIGHT, before=0, after=2, line=1.0)
-    p.add_run().add_picture(LOGO, width=Inches(0.9))
+    add_picture_hq(p.add_run(), LOGO, Inches(0.9), part=h.part)
     hp._p.getparent().remove(hp._p)
     ep = h.add_paragraph()
     pfmt(ep, before=0, after=0, line=1.0)
@@ -844,7 +882,7 @@ def build_footer(f):
     ts = fp.paragraph_format.tab_stops
     ts.add_tab_stop(int(TEXT_W / 2), WD_TAB_ALIGNMENT.CENTER)
     ts.add_tab_stop(TEXT_W, WD_TAB_ALIGNMENT.RIGHT)
-    set_font(fp.add_run("Dept. of CSE\tAugust - November, 2026\tPage No."), 10)
+    set_font(fp.add_run(f"{FOOTER_DEPT}\tAugust - November, 2026\tPage No."), 10)
     field(fp, "PAGE", size=10)
 
 

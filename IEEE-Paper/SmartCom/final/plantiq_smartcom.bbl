@@ -1,0 +1,113 @@
+\begin{thebibliography}{10}
+\providecommand{\url}[1]{{#1}}
+\providecommand{\urlprefix}{URL }
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{DOI~\discretionary{}{}{}#1}\else
+  \providecommand{\doi}{DOI~\discretionary{}{}{}\begingroup
+  \urlstyle{rm}\Url}\fi
+
+\bibitem{patil2022elevation}
+Patil, S., Devasia, J., Daniel, G., {Surya Prakash Rao}, N.: Influence of
+  elevation and rainfall on leaf growth, bean characteristics and yield
+  components of arabica and robusta coffee under changing climatic conditions
+  in {Karnataka} state, {India}.
+\newblock J. Plant. Crops \textbf{50}(2), 78--84 (2022).
+\newblock \doi{10.25081/jpc.2022.v50.i2.7981}
+
+\bibitem{talhinhas2017rust}
+Talhinhas, P., Batista, D., Diniz, I., Vieira, A., Silva, D.N., Loureiro, A.,
+  Tavares, S., Pereira, A.P., Azinheira, H.G., Guerra-Guimar{\~a}es, L.,
+  V{\'a}rzea, V., Silva, M.C.: The coffee leaf rust pathogen \emph{Hemileia
+  vastatrix}: One and a half centuries around the tropics.
+\newblock Mol. Plant Pathol. \textbf{18}(8), 1039--1051 (2017).
+\newblock \doi{10.1111/mpp.12512}
+
+\bibitem{avelino2015rust}
+Avelino, J., Cristancho, M., Georgiou, S., Imbach, P., Aguilar, L., Bornemann,
+  G., L{\"a}derach, P., Anzueto, F., Hruska, A.J., Morales, C.: The coffee rust
+  crises in {Colombia} and {Central America} (2008--2013): Impacts, plausible
+  causes and proposed solutions.
+\newblock Food Secur. \textbf{7}(2), 303--321 (2015).
+\newblock \doi{10.1007/s12571-015-0446-9}
+
+\bibitem{mohanty2016plant}
+Mohanty, S.P., Hughes, D.P., Salath{\'e}, M.: Using deep learning for
+  image-based plant disease detection.
+\newblock Front. Plant Sci. \textbf{7}, 1419 (2016).
+\newblock \doi{10.3389/fpls.2016.01419}
+
+\bibitem{he2016resnet}
+He, K., Zhang, X., Ren, S., Sun, J.: Deep residual learning for image
+  recognition.
+\newblock In: Proc. IEEE Conf. Computer Vision and Pattern Recognition (CVPR),
+  pp. 770--778 (2016).
+\newblock \doi{10.1109/CVPR.2016.90}
+
+\bibitem{esgario2020coffee}
+Esgario, J.G.M., Krohling, R.A., Ventura, J.A.: Deep learning for
+  classification and severity estimation of coffee leaf biotic stress.
+\newblock Comput. Electron. Agric. \textbf{169}, 105162 (2020).
+\newblock \doi{10.1016/j.compag.2019.105162}
+
+\bibitem{anudeep2024cnn}
+Anudeep, K.S., Prajwal, K.M., {Sireesh Gowda}, H., {Venkatesh Prasad}, G.N.,
+  Jagadamba, G.: Coffee leaf disease detection using convolution neural
+  network.
+\newblock Grenze Int. J. Eng. Technol. \textbf{10}(2) (2024).
+\newblock Grenze ID: 01.GIJET.10.2.571\_2
+
+\bibitem{jepkoech2021jmuben}
+Jepkoech, J., Mugo, D.M., Kenduiywo, B.K., Too, E.C.: Arabica coffee leaf
+  images dataset for coffee leaf disease detection and classification.
+\newblock Data Brief \textbf{36}, 107142 (2021).
+\newblock \doi{10.1016/j.dib.2021.107142}
+
+\bibitem{lewis2020rag}
+Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N.,
+  K{\"u}ttler, H., Lewis, M., Yih, W., Rockt{\"a}schel, T., Riedel, S., Kiela,
+  D.: Retrieval-augmented generation for knowledge-intensive {NLP} tasks.
+\newblock In: Advances in Neural Information Processing Systems (NeurIPS),
+  vol.~33, pp. 9459--9474 (2020)
+
+\bibitem{cormack2009rrf}
+Cormack, G.V., Clarke, C.L.A., B{\"u}ttcher, S.: Reciprocal rank fusion
+  outperforms {Condorcet} and individual rank learning methods.
+\newblock In: Proc. 32nd Int. ACM SIGIR Conf. Research and Development in
+  Information Retrieval, pp. 758--759 (2009).
+\newblock \doi{10.1145/1571941.1572114}
+
+\bibitem{selvakumar2024rag}
+{Selva Kumar}, S., Banday, I.A., Shanbhag, V.V., Khan, A.K.M.A., Gada, M.:
+  Overcoming {LLM} challenges using {RAG}-driven precision in coffee leaf
+  disease remediation.
+\newblock In: Proc. Int. Conf. Emerging Technologies in Computer Science for
+  Interdisciplinary Applications (ICETCS). Bengaluru, India (2024).
+\newblock \doi{10.1109/ICETCS61022.2024.10543859}
+
+\bibitem{zhao2024kg}
+Zhao, X., Chen, B., Ji, M., Wang, X., Yan, Y., Zhang, J., Liu, S., Ye, M., Lv,
+  C.: Implementation of large language models and agricultural knowledge graphs
+  for efficient plant disease detection.
+\newblock Agriculture \textbf{14}(8), 1359 (2024).
+\newblock \doi{10.3390/agriculture14081359}
+
+\bibitem{singh2024farmerchat}
+Singh, N., Wang'ombe, J., Okanga, N., Zelenska, T., Repishti, J., {Jayasankar G
+  K}, Mishra, S., Manokaran, R., Singh, V., Rafiq, M.I., Gandhi, R., Nambi, A.:
+  {Farmer.Chat}: Scaling {AI}-powered agricultural services for smallholder
+  farmers (2024).
+\newblock ArXiv:2409.08916
+
+\bibitem{sapkota2024mmllm}
+Sapkota, R., Qureshi, R., Hadi, M.U., Hassan, S.Z., Sadak, F., Shoman, M.,
+  Sajjad, M., Dharejo, F.A., Paudel, A., Li, J., Meng, Z., Shutske, J., Karkee,
+  M.: Multi-modal {LLMs} in agriculture: A comprehensive review (2024).
+\newblock Preprint
+
+\bibitem{santhosha2023yield}
+Santhosha, C.S., Umesh, K.K.: An ensemble approach for coffee crop yield
+  prediction based on agronomic factors.
+\newblock ASEAN Eng. J. \textbf{13}(3), 29--38 (2023).
+\newblock \doi{10.11113/aej.V13.18846}
+
+\end{thebibliography}

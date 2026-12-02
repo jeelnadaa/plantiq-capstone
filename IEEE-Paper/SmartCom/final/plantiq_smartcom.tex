@@ -1,0 +1,521 @@
+\documentclass[a4paper]{svproc}
+
+\usepackage{url}
+\def\UrlFont{\rmfamily}
+\usepackage[bottom]{footmisc}
+\setlength{\skip\footins}{14pt plus 4pt minus 2pt}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{makecell}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+\newcommand{\yes}{\checkmark}
+\newcommand{\no}{$\times$}
+\newcommand{\partsim}{$\sim$}
+
+% Speech results (from compare/06_speech/speech_bench.py)
+\newcommand{\sENclips}{108}
+\newcommand{\sENwerclean}{8.6}
+\newcommand{\sENcerclean}{3.6}
+\newcommand{\sENmsclean}{261}
+\newcommand{\sENrclean}{0.824}
+\newcommand{\sENwernoise}{11.0}
+\newcommand{\sENcernoise}{5.3}
+\newcommand{\sENmsnoise}{266}
+\newcommand{\sENrnoise}{0.796}
+\newcommand{\sENrtyped}{0.852}
+\newcommand{\sKNclips}{42}
+\newcommand{\sKNwerclean}{9.9}
+\newcommand{\sKNcerclean}{2.4}
+\newcommand{\sKNmsclean}{384}
+\newcommand{\sKNrclean}{0.595}
+\newcommand{\sKNwernoise}{12.4}
+\newcommand{\sKNcernoise}{3.3}
+\newcommand{\sKNmsnoise}{508}
+\newcommand{\sKNrnoise}{0.548}
+\newcommand{\sKNrtyped}{0.619}
+\newcommand{\sAbstractSpeech}{Synthesized spoken questions are transcribed with a word error rate of 8.6\% in English and 9.9\% in Kannada.}
+\newcommand{\sSpeechText}{English questions are transcribed with a WER of 8.6\% and a CER of 3.6\%. Kannada questions are transcribed with a WER of 9.9\% and a CER of 2.4\%. With noise at 10~dB, the WER is raised to 11.0\% for English and 12.4\% for Kannada. Most errors are observed on technical terms, for example ``Cercospora'' heard as ``sir kuspora''. Little is lost in retrieval from these errors. On clean speech, Recall@3 is reduced from 85.2\% to 82.4\% for English and from 61.9\% to 59.5\% for Kannada. A median clip is transcribed in 261~ms for English and 384~ms for Kannada.}
+\newcommand{\sConclusionSpeech}{Spoken questions are transcribed with few errors in both languages, and retrieval on the transcripts is kept close to retrieval on typed text.}
+
+\tikzset{
+  box/.style={draw=black!70, rounded corners=2pt, align=center, font=\scriptsize, inner sep=3pt, fill=white},
+  mod/.style={box, fill=blue!6, minimum width=3.4cm, minimum height=1.0cm},
+  ext/.style={box, fill=black!4, dashed},
+  arr/.style={-{Stealth[length=4pt]}, black!75, line width=0.5pt},
+  grp/.style={draw=black!35, rounded corners=3pt, inner sep=5pt},
+  grplabel/.style={font=\scriptsize\bfseries, black!70},
+}
+
+\begin{document}
+\mainmatter
+\raggedbottom
+
+\title{PlantIQ: A Multimodal, Retrieval-Grounded Decision-Support Platform for Smallholder Coffee Growers in Karnataka}
+\toctitle{PlantIQ: A Multimodal, Retrieval-Grounded Decision-Support Platform for Smallholder Coffee Growers in Karnataka}
+\titlerunning{PlantIQ: Decision-Support Platform for Coffee Growers}
+
+\author{Jeel Nada\inst{1} \and
+Nidhi N\inst{1} \and
+Mohammed Ayaan\inst{2} \and
+Deepti C.\inst{1}}
+\authorrunning{J. Nada et al.}
+\tocauthor{Jeel Nada, Nidhi N, Mohammed Ayaan, and Deepti C.}
+
+\institute{Department of Computer Science and Engineering, PES University, Bengaluru, India\\
+\email{jeelnadaa@gmail.com}, \email{nidhiudupa17@gmail.com}, \email{deeptic@pes.edu}
+\and
+Department of Computer Science and Engineering (AI \& ML), PES University, Bengaluru, India\\
+\email{ayaan.md.blr@gmail.com}}
+
+\maketitle
+
+\begin{abstract}
+Coffee crops of smallholders in Chikkamagaluru, Kodagu and Hassan are lost to monsoon leaf diseases. Advice
+received by growers is generic, mostly written in English and unaware of daily weather. PlantIQ is built as an Android
+and web app with a self-hostable server. Leaf images are classified by ResNet-50 as four diseases or healthy, and
+uncertain results are flagged. A treatment plan is grounded in Central Coffee Research Institute documents by a hybrid
+retriever, then combined with live weather, fungal risk and a three-day spray window. Each dose in the answer is
+checked against retrieved text. Queries are answered in English or Kannada by a chatbot, where text, photos, past
+scans and voice are accepted. A marketplace is also included so that nearby buyers can be matched with small lots. Only
+861 distinct leaf patches are represented across 58,549 images in the JMuBEN dataset, so the classifier was evaluated
+with group-aware cross-validation. A macro-F1 of 0.970 is reached, against 0.988 and 0.985 for re-implemented
+GoogLeNet and YOLOv8 baselines. For 75 coffee questions, gold evidence is found in the top three passages for 87\% of
+questions, against 50\% for a re-implemented dense pipeline. Grounded answers are judged correct for 94\% of questions,
+against 61\% without retrieval. Of 29 knowledge questions, 91\% are answered correctly by the chatbot, against 38\% by a
+LangChain chatbot. \sAbstractSpeech
+\keywords{Coffee leaf disease \textperiodcentered{} ResNet-50 \textperiodcentered{} Hybrid retrieval \textperiodcentered{} Agricultural advisory \textperiodcentered{} Retrieval-augmented generation \textperiodcentered{} Kannada speech recognition}
+\end{abstract}
+
+% =========================================================================================
+\section{Introduction}
+\label{sec:intro}
+% =========================================================================================
+Most of India's coffee is grown in Karnataka, much of it on small estates in the Western Ghats. Growth and yield in
+these districts are affected by elevation and rainfall~\cite{patil2022elevation}. Every coffee-growing region of the
+world has been reached by leaf rust (\textit{Hemileia vastatrix})~\cite{talhinhas2017rust}. Cercospora leaf spot, Phoma
+leaf spot and the coffee leaf miner are also favored by the humid monsoon. These diseases can be spread across a block
+very quickly before being detected by manual supervision. Rust epidemics are driven by weather, and smallholders are
+hit hardest~\cite{avelino2015rust}.
+
+Treatment is also governed by weather, because fungicide is washed off when rain falls soon after spraying. The doses
+and timings in extension guides are written in English. Daily conditions are not accounted for by these guides.
+
+PlantIQ is presented as a unified app for these needs. Leaf diagnosis, grounded and weather-aware advice, a
+Kannada voice and text assistant, and a small marketplace are provided. The design of the app is described in this
+paper. Each of the first three modules is compared with a re-implementation of earlier work on the same coffee
+cultivation data.
+
+% =========================================================================================
+\section{Related Work}
+\label{sec:related}
+% =========================================================================================
+Parts of this problem are covered by earlier work on coffee cultivation. Plant diseases were shown to be diagnosed from
+leaf images with high accuracy by convolutional neural networks (CNNs)~\cite{mohanty2016plant}. Very deep CNNs were
+made trainable by residual networks such as ResNet-50~\cite{he2016resnet}. Coffee leaf stress was also classified, and
+its severity was estimated, using CNNs~\cite{esgario2020coffee}.
+
+Images of rust, leaf miner, Cercospora and healthy leaves are classified in the work of Anudeep K.S. et~al.~\cite{anudeep2024cnn}.
+A GoogLeNet transfer-learning model is trained on about 3,800 images, and three train--test ratios are tested. Phoma is
+not included. Arabica leaf images of all five classes are provided by the public JMuBEN dataset from
+Kenya~\cite{jepkoech2021jmuben}.
+
+The answer of a language model is grounded in retrieved documents by retrieval-augmented generation
+(RAG)~\cite{lewis2020rag}. Several ranked lists are merged into one by reciprocal rank fusion (RRF), by which other
+fusion methods are outperformed~\cite{cormack2009rrf}. YOLOv8 was used by Selva Kumar et~al.~\cite{selvakumar2024rag} to
+detect rust, miner and Phoma. The label is read with OCR by that system and passed to a LangChain pipeline. Research
+PDFs are embedded by this pipeline and GPT-3.5 is queried for a remedy, though environmental data is not used.
+Language models are combined with a knowledge graph for plant disease detection by Zhao et~al.~\cite{zhao2024kg}.
+
+General agricultural chatbots have been deployed at scale. Six languages are served over messaging apps with voice and
+images by Farmer.Chat~\cite{singh2024farmerchat}. The combination of image, text and environmental data is listed as an
+open problem in a survey of multi-modal language models in agriculture~\cite{sapkota2024mmllm}. Yield is forecasted from
+agronomic records in other Karnataka coffee work~\cite{santhosha2023yield}. The functions of these systems are compared
+in Table~\ref{tab:related}.
+
+\begin{table}[H]
+\caption{Functions of related systems (\yes\ present, \partsim\ partial, \no\ absent, as described in each paper)}
+\label{tab:related}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+System & \makecell{Leaf\\diagnosis} & \makecell{Grounded\\advice} & \makecell{Live\\weather} & Kannada & Voice & Market \\
+\midrule
+Anudeep et~al.~\cite{anudeep2024cnn} & \yes & \no & \no & \no & \no & \no \\
+Selva Kumar et~al.~\cite{selvakumar2024rag} & \yes & \yes & \no & \no & \no & \no \\
+Zhao et~al.~\cite{zhao2024kg} & \yes & \partsim & \no & \no & \no & \no \\
+Farmer.Chat~\cite{singh2024farmerchat} & \partsim & \yes & \yes & \no & \yes & \partsim \\
+PlantIQ & \yes & \yes & \yes & \yes & \yes & \yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =========================================================================================
+\section{System Overview}
+\label{sec:overview}
+% =========================================================================================
+The architecture is shown in Fig.~\ref{fig:arch}. One React and TypeScript app is used as the client. It is served as a
+website and is packaged with Capacitor as an Android APK. All models are executed on a FastAPI server, so a low-cost
+phone is sufficient. Models can be updated without a new app release. The same APK can be pointed at a laptop on the
+estate's Wi-Fi or at a cloud machine. Data is stored in PostgreSQL or SQLite.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=2mm]
+  % phone app (outside the server)
+  \node[box, fill=green!6, minimum width=9.6cm] (app)
+       {\textbf{PlantIQ app}: Android / web, English / Kannada, camera, mic, GPS};
+  % server gateway
+  \node[box, minimum width=9.6cm, below=5.5mm of app] (gw)
+       {\textbf{FastAPI server}: auth, rate limits, upload checks, validation};
+  \draw[arr, <->] (app) -- node[right, font=\scriptsize]{HTTPS} (gw);
+  % the four modules, 2 x 2
+  \node[mod, minimum width=3.4cm, below=4.5mm of gw.south west, anchor=north west] (m1)
+       {\textbf{Module 1: CNN}\\ResNet-50, 5 classes\\confidence gate};
+  \node[mod, minimum width=3.4cm, below=4.5mm of gw.south east, anchor=north east] (m2)
+       {\textbf{Module 2: RAG + weather}\\hybrid retrieval, LLM\\risk, spray window};
+  \node[mod, minimum width=3.4cm, below=4.5mm of m1] (m3)
+       {\textbf{Module 3: Chatbot}\\router, memory,\\speech-to-text};
+  \node[mod, minimum width=3.4cm, below=4.5mm of m2] (m4)
+       {\textbf{Module 4: Market}\\unit normalization,\\distance ranking};
+  \draw[arr] (m1) -- node[above, font=\scriptsize]{diagnosis} (m2);
+  \draw[arr, dashed] (m3) -- node[left, font=\scriptsize]{photos} (m1);
+  \draw[arr, dashed] (m3.north east) -- node[pos=0.5, sloped, below, font=\scriptsize]{retrieval, weather} (m2.south west);
+  % data stores
+  \node[box, text width=2.6cm, minimum height=7mm, below=5mm of m3.south west, anchor=north west] (kb)
+       {Knowledge index\\14 PDFs, 931 chunks};
+  \node[box, text width=2.6cm, minimum height=7mm, below=5mm of m4.south east, anchor=north east] (fs)
+       {Photo store};
+  \node[box, text width=2.6cm, minimum height=7mm] (db) at ($(kb)!0.5!(fs)$) {PostgreSQL\\/ SQLite};
+  % outside services
+  \node[ext, text width=2.6cm, minimum height=7mm, below=8.5mm of kb] (om) {Open-Meteo\\weather};
+  \node[ext, text width=2.6cm, minimum height=7mm, below=8.5mm of fs] (stt) {Cloud speech\\fallback};
+  \node[ext, text width=2.6cm, minimum height=7mm] (llm) at ($(om)!0.5!(stt)$) {Gemini $\rightarrow$ Groq\\$\rightarrow$ offline guide};
+  \begin{scope}[on background layer]
+    \node[grp, fit=(m1)(m4), inner sep=4pt] (mods) {};
+    \node[grp, fit=(kb)(fs), fill=black!2, inner sep=3pt] (data) {};
+    \node[grp, fit=(om)(stt), fill=black!2, inner sep=3pt, label={[grplabel]below:Outside services}] (extg) {};
+    \node[grp, fit=(gw)(mods)(data), inner sep=5pt, label={[grplabel]right:\rotatebox{90}{PlantIQ server}}] (srv) {};
+  \end{scope}
+  \draw[arr] (gw.south) -- (gw.south |- mods.north);
+  \draw[arr, <->] (mods.south) -- (mods.south |- data.north);
+  \draw[arr] (srv.south) -- (srv.south |- extg.north);
+\end{tikzpicture}
+\caption{PlantIQ architecture with a thin-client mobile/web app and server-side modules}
+\label{fig:arch}
+\end{figure}
+
+A fallback is provided for each outside service. Text is generated by Gemini 2.5 Flash, then by Groq's gpt-oss-120b, and
+finally by a built-in offline guide. Models are run on the GPU, or on the CPU when no GPU is present. Speech is
+recognized by local models first and by a cloud service second. When weather data is not available, an error message is
+displayed and no weather information is shown to the user.
+
+% =========================================================================================
+\section{Methodology}
+\label{sec:method}
+% =========================================================================================
+\subsection{Leaf Diagnosis}
+\label{sec:diag}
+The classifier is built on a ResNet-50 initialized from ImageNet weights. Its last layer is replaced by dropout
+($p=0.4$) and a five-way linear layer. Images are resized to $224\times224$. The model is trained with AutoAugment,
+AdamW and a cosine schedule. Every upload is checked by file signature, size and pixel count. It is then stripped of
+metadata, including GPS, and re-encoded before being passed to the model.
+
+Probabilities $p_i$ and a confidence $c=100\max_i p_i$ are produced by the softmax layer. A result is shown as uncertain
+(``blended'') when the condition in Eq.~(\ref{eq:gate}) is satisfied:
+\begin{equation}
+\label{eq:gate}
+c < 75\% \;\;\lor\;\; (y \in \mathcal{D} \,\land\, s_{\max} < 0.60)\,,
+\end{equation}
+where $y$ denotes the predicted class, $\mathcal{D}$ denotes the set of four disease classes and $s_{\max}$ denotes the
+best passage score from the advisory. The message ``not fully sure'' is then displayed to the grower, and checking more
+leaves is requested.
+
+\subsection{Retrieval-Grounded Advisory}
+\label{sec:rag}
+Fourteen PDFs are contained in the knowledge base, comprising Central Coffee Research Institute (CCRI) guides, disease
+manuals and research papers. The PDFs are split into 931 chunks of about 225 words, while tables are kept intact. Each
+chunk is tagged with a topic such as leaf rust or nutrition. The grower's question, in English or Kannada, is turned into
+one short English question by a language router.
+
+Twenty chunks are returned by dense search with the multilingual bge-m3 model. Another 20 chunks are returned by BM25
+keyword search. The two lists are merged by reciprocal rank fusion, as given in Eq.~(\ref{eq:rrf}):
+\begin{equation}
+\label{eq:rrf}
+\mathrm{RRF}(d)=\sum_{r\in\{\mathrm{dense},\,\mathrm{bm25}\}}\frac{1}{60+\mathrm{rank}_r(d)}\,.
+\end{equation}
+Each candidate is then scored against the question as $s=\sigma(z)$ by a cross-encoder (bge-reranker-v2-m3). A $+0.1$
+boost is added to chunks on the diagnosed disease for ordering only. Near-duplicates with a Jaccard similarity of 0.8 or
+more are dropped. The top three chunks are placed in the prompt.
+
+Current weather and a three-day forecast are fetched from Open-Meteo. The phone's GPS, or coordinates typed in the
+chat, are used as the location. Fungal infection risk is set from temperature $T$, relative humidity $H$ and today's rain
+$R$ by the rule in Eq.~(\ref{eq:risk}):
+\begin{equation}
+\label{eq:risk}
+\begin{aligned}
+\mathrm{risk} &= \text{high} && \text{if } H \ge 80 \;\land\; 20 \le T \le 28\,,\\
+&= \text{moderate} && \text{else if } H \ge 65 \;\lor\; R > 0\,,\\
+&= \text{low} && \text{otherwise}\,.
+\end{aligned}
+\end{equation}
+The spray window is defined as the first of the next three days with under 40\% rain probability and under 2~mm of rain.
+
+The diagnosis, the weather, the three passages and the question are supplied to the language model. Any dose not found in
+the passages is forbidden by its rules. After generation, every number with a unit (\%, kg, g, ml, L, ppm) is searched
+for in the passages. Any missing number is flagged to the grower as ``check doses before mixing''.
+
+\subsection{Chatbot}
+\label{sec:chat}
+Each message is answered using the last eight messages as history. The last two exchanges are also passed to the router.
+A follow-up question such as ``what pH should it have?'' is therefore searched as a question about the Bordeaux mixture.
+An attached photo is routed through the classifier. A past scan can be opened in the chat with its diagnosis, advice and
+weather.
+
+Weather questions are detected by English and Kannada keywords that must appear at a word start. Retrieval is skipped
+for greetings. Replies are written in Kannada script when the message or the app language is Kannada. Without the help
+of a language model, answers are taken from offline disease cards, and document pages are cited.
+
+Voice input is transcribed by local models. IndicConformer is used for Kannada, and a Whisper model tuned on Indian
+English is used for English. A cloud service is used as a fallback. The transcript is shown for correction before being
+sent.
+
+\subsection{Marketplace}
+\label{sec:market}
+Lots are listed by sellers in local units, such as bags, quintals or tonnes. Quantity and price are converted on the
+server to kilograms and rupees per kilogram, so that lots can be compared. Lots can be filtered by buyers according to
+variety, size, price and distance. The distance $d$ between buyer and lot is computed with the Haversine formula in
+Eq.~(\ref{eq:haversine}):
+\begin{equation}
+\label{eq:haversine}
+\begin{aligned}
+d &= 2r\arcsin\sqrt{a}\,,\\
+a &= \sin^2\frac{\Delta\varphi}{2}+\cos\varphi_1\cos\varphi_2\sin^2\frac{\Delta\lambda}{2}\,,
+\end{aligned}
+\end{equation}
+where $\varphi_1,\varphi_2$ denote latitudes, $\Delta\varphi$ and $\Delta\lambda$ denote differences in latitude and
+longitude, and $r=6371$~km is the radius of the Earth. The seller is then contacted by phone or WhatsApp.
+
+% =========================================================================================
+\section{Evaluation Setup}
+\label{sec:eval}
+% =========================================================================================
+\subsubsection*{Diagnosis.} Models are trained on the public JMuBEN Arabica leaf dataset. Only 3,756 byte-unique files
+from 861 leaf patches are contained among its 58,549 images. Under a random split, an identical copy of 99.96\% of test
+images is present in the training set. Stratified group five-fold cross-validation is therefore used. Every copy of a
+patch is kept on one side, and every image is tested once. On the same folds and training budget, two baselines are
+implemented. The first is the GoogLeNet transfer-learning method of Anudeep K.S. et~al. The second is the YOLOv8
+classifier of Selva Kumar et~al. Its classification variant is used, because segmentation masks are not included in the
+dataset. Confidence intervals are computed by a bootstrap over source patches.
+
+\subsubsection*{Advisory.} Fifty-four English questions were written on Karnataka coffee diseases, pests and cultivation.
+Kannada versions of 21 of them were added. A gold answer and evidence sentences copied from a PDF are associated with
+each question. A passage is counted as relevant if at least 80\% of an evidence sentence is contained in it. The
+retrieval pipeline of Selva Kumar et~al., with a LangChain splitter of 1,000 characters, dense search and the top four
+chunks, is used as the baseline. Answers for every system are generated by the same language model, so only retrieval
+differs. All answers were generated from the exact prompt built by each system, without access to the gold answers.
+Each answer was then scored against its gold answer by the same language model.
+
+\subsubsection*{Chatbot.} Forty-three test conversations (53 turns) were written. Follow-up questions, Kannada, photos and
+past scans, weather with and without a location, greetings and prompt injection are covered. The pipeline of Selva Kumar
+et~al., run as a LangChain conversational chain, is used as the baseline. In this chain, a follow-up is rewritten into a
+standalone question. One recorded Open-Meteo response per district is supplied to both systems.
+
+\subsubsection*{Speech.} The 75 advisory questions were converted to speech with Microsoft Edge neural text-to-speech.
+Two Indian voices were used for each language, by which \sENclips\ English and \sKNclips\ Kannada clips are produced. A
+second copy of each clip was mixed with white noise at a signal-to-noise ratio of 10~dB. The clips were transcribed by
+the app's own local models, with the cloud fallback turned off. Word error rate (WER) and character error rate (CER)
+were measured against the written question. Retrieval was also run on each transcript. Its Recall@3 is compared with
+Recall@3 for the typed question, so that the effect of recognition errors on advice is measured. The language router was
+turned off in both cases, so only the input text differs. For this reason, Kannada Recall@3 in this test is lower than in
+the advisory results.
+
+All measurements were taken on a laptop equipped with an NVIDIA RTX 3070 Laptop GPU.
+
+% =========================================================================================
+\section{Results}
+\label{sec:results}
+% =========================================================================================
+\subsection{Diagnosis}
+\label{sec:res_diag}
+The diagnosis results are given in Table~\ref{tab:m1}. A macro-F1 above 0.96 is achieved by all models on these close-up,
+evenly lit patches. The highest scores are obtained by the two baselines. Although the bootstrap intervals overlap, both
+baselines are favored by McNemar's test on the same images ($p<0.005$). The baselines are also about four times smaller.
+An improvement over the earlier training recipe is still achieved by the revised recipe. Accuracy is raised from 0.971
+to 0.979, and the expected calibration error is reduced from 0.025 to 0.011. At the 75\% gate, 99.3\% of images are
+answered, with 98.1\% accuracy. Phoma is most commonly confused with leaf miner (3\% of Phoma patches).
+
+\begin{table}[H]
+\caption{Leaf diagnosis with leak-free five-fold cross-validation}
+\label{tab:m1}
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Method & Accuracy & \makecell{Macro-F1\\{[}95\% CI{]}} & Parameters & \makecell{CPU\\(ms)} \\
+\midrule
+GoogLeNet$^{a}$ & 0.989 & 0.988 [0.979, 0.995] & 5.6M & 42.4 \\
+YOLOv8s-cls$^{b}$ & 0.986 & 0.985 [0.975, 0.992] & 5.1M & 16.0 \\
+Earlier recipe$^{c}$ & 0.971 & 0.963 [0.944, 0.981] & 23.5M & 85.7 \\
+PlantIQ ResNet-50 & 0.979 & 0.970 [0.938, 0.987] & 23.5M & 64.2 \\
+\bottomrule
+\multicolumn{5}{@{}l@{}}{\scriptsize $^{a}$Method of Anudeep K.S. et~al.\ \ $^{b}$Method of Selva Kumar et~al.}\\
+\multicolumn{5}{@{}l@{}}{\scriptsize $^{c}$PlantIQ's earlier ResNet-50 training, 128-pixel input.}
+\end{tabular}
+\end{table}
+
+\subsection{Advisory}
+\label{sec:res_rag}
+The retrieval results are shown in Fig.~\ref{fig:ablation}. A Recall@3 of 86.7\% is reached by PlantIQ's retriever on the
+75 questions, against 50.0\% for the dense baseline (Wilcoxon $p<10^{-5}$). For Kannada, the gap is 90.5\% against
+9.5\%, because a Kannada question is converted into an English one by the router before search. Either search alone is
+outperformed by fusion, and the largest gain is added by the cross-encoder. Passages were filtered by disease topic
+in a first version, by which Recall@3 was lowered from 89.3\% to 81.3\%. The filter was therefore replaced with the soft preference
+described in Sect.~\ref{sec:rag}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/fig_rag_ablation.pdf}
+\caption{Retrieval on 75 questions for the dense baseline and the stages of PlantIQ's retriever}
+\label{fig:ablation}
+\end{figure}
+
+The answers are compared in Table~\ref{tab:m2}. With retrieval, generated text is kept close to the retrieved passages by
+both pipelines. PlantIQ's answers are judged correct more often (94.4\% against 82.4\%, $p=0.02$). Without retrieval,
+every question is answered by the same model; however, a dose unsupported by any document is given in 20\% of its
+answers (for example, pH~7 instead of 9--10 for Bordeaux mixture).
+
+\begin{table}[H]
+\caption{Advisory answers produced with the same language model across systems}
+\label{tab:m2}
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+System & Recall@3 & Correct & Faithfulness & \makecell{Unsupported\\doses} \\
+\midrule
+No retrieval & n/a & 0.611 & n/a & 20.4\% \\
+Dense RAG$^{a}$ & 0.500 & 0.824 & 0.990 & 0.0\% \\
+PlantIQ & 0.867 & 0.944 & 0.992 & 0.0\% \\
+\bottomrule
+\multicolumn{5}{@{}l@{}}{\scriptsize $^{a}$Retrieval pipeline of Selva Kumar et~al.}
+\end{tabular}
+\end{table}
+
+\subsection{Chatbot}
+\label{sec:res_chat}
+Three faults were identified in the first chatbot run and were fixed before the run in Table~\ref{tab:m3}. First, the
+history was not seen by the router, so a wrong value was retrieved for two follow-ups. Second, two Kannada questions
+were misclassified as weather questions due to keyword matching inside words. Third, English text was quoted in offline
+replies for Kannada users. After the fixes, evidence was retrieved for all ten follow-ups, and overall correctness was
+raised from 88\% to 91\%. These fixes were checked on the same conversations, so the resulting figures are optimistic.
+
+\begin{table}[H]
+\caption{Share of chatbot knowledge questions answered correctly}
+\label{tab:m3}
+\centering
+\small
+\setlength{\tabcolsep}{10pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Group (questions) & PlantIQ & LangChain \\
+\midrule
+Follow-up (10) & 0.90 & 0.70 \\
+Kannada (10) & 0.85 & 0.00 \\
+Photo, scan (8) & 1.00 & 0.44 \\
+Weather (1) & 1.00 & 0.50 \\
+\midrule
+All (29) & 0.91 & 0.38 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Of the 29 knowledge questions, 91\% are answered correctly by PlantIQ, against 38\% by the baseline. The largest gap is
+observed in Kannada, where unreadable text is retrieved by the baseline. Faithfulness was also measured as the share of
+claims supported by the passages and data supplied to the model. An overall faithfulness of 93\% is reached by PlantIQ,
+though only 73\% is reached on photo questions, where some advice is not found in the passages. All seven English
+follow-ups are answered correctly by the baseline's history-aware rewrite.
+
+Expected basic behavior was also checked across all 43 conversations, including reporting live weather, replying in
+Kannada, using a past scan and refusing a prompt injection. Whether a feature is present, rather than answer quality,
+is indicated by these checks. All 43 checks are passed by PlantIQ, because each check corresponds to a built-in feature.
+Fifteen checks are passed by the baseline ($p<10^{-6}$): live weather is absent, a past scan cannot be used and its own
+instructions are printed when requested.
+
+\subsection{Speech}
+\label{sec:res_speech}
+The speech results are given in Table~\ref{tab:speech}. \sSpeechText
+
+\begin{table}[H]
+\caption{Speech recognition on synthesized questions evaluated with the app's local models}
+\label{tab:speech}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Input & Clips & WER & CER & \makecell{Median\\(ms)} & \makecell{Typed\\Recall@3} & \makecell{Spoken\\Recall@3} \\
+\midrule
+English, clean & \sENclips & \sENwerclean\% & \sENcerclean\% & \sENmsclean & \sENrtyped & \sENrclean \\
+English, 10~dB & \sENclips & \sENwernoise\% & \sENcernoise\% & \sENmsnoise & \sENrtyped & \sENrnoise \\
+Kannada, clean & \sKNclips & \sKNwerclean\% & \sKNcerclean\% & \sKNmsclean & \sKNrtyped & \sKNrclean \\
+Kannada, 10~dB & \sKNclips & \sKNwernoise\% & \sKNcernoise\% & \sKNmsnoise & \sKNrtyped & \sKNrnoise \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Speed and Tests}
+\label{sec:res_speed}
+On the laptop GPU, 5.3~ms per image is taken by the classifier (54.9~ms on the CPU). About 0.4~s is taken by retrieval,
+and about 6~s is taken by a full advisory, with most of this time spent in the language model. A median of 0.22~s is
+taken by a chat turn without the language model. The system is covered by 373 automated tests spanning the four modules,
+security and the user interface.
+
+% =========================================================================================
+\section{Limitations}
+\label{sec:limit}
+% =========================================================================================
+Five classes are supported by the classifier. It was tested on one public dataset of close-up patches from Kenya, in
+which only nine distinct healthy patches are included. More accurate results will be supported by photographs from
+Karnataka estates, on which the choice of backbone should also be re-evaluated. Questions and conversations were written
+from the same documents searched by the system, and answers were generated and scored by the same model. A field study
+with growers is needed to establish whether the advice is useful in practice.
+
+% =========================================================================================
+\section{Conclusion}
+\label{sec:conc}
+% =========================================================================================
+Leaf diagnosis, grounded and weather-aware advice, a Kannada assistant and a marketplace are brought together in PlantIQ
+as one app designed for low-cost phones. On a test without duplicate images, a macro-F1 of 0.970 is reached by the
+classifier, only slightly below the best earlier method, GoogLeNet, at 0.988. The right passage is found far more often
+by hybrid retrieval than by a dense pipeline, especially in Kannada. Unsupported doses given by the same model without
+documents are eliminated by grounding. Most knowledge questions are answered correctly by the chatbot, while weather,
+photos and Kannada are supported where the baseline cannot. \sConclusionSpeech
+
+\subsubsection*{Acknowledgments.}
+The Central Coffee Research Institute (CCRI) is thanked for its published guidance on coffee cultivation. OLV Estate and
+Austin Jacob are thanked for testing the app. The Department of Computer Science and Engineering, PES University, is
+thanked for its support and facilities.
+
+\subsubsection*{Competing Interests.}
+No competing interests relevant to the content of this article are declared by the authors.
+
+\subsubsection*{Data Availability.}
+The JMuBEN Arabica coffee leaf dataset used for diagnosis evaluation is publicly available. Published Central Coffee
+Research Institute (CCRI) extension documents and research literature are used in the knowledge base. Evaluation
+questions, test conversations and benchmark scripts are made available from the corresponding author upon reasonable
+request.
+
+\bibliographystyle{spmpsci_unsrt}
+\bibliography{references}
+
+\end{document}
